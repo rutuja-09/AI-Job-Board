@@ -41,5 +41,5 @@ dist/
 temp/
 tmp/
 
-data/job_board_data.json
-data/processed_jobs.csv
+#data folder
+data/
