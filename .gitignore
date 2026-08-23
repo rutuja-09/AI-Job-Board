@@ -42,4 +42,6 @@ temp/
 tmp/
 
 #data folder
-data/
+
+data/job_board_data.json
+data/processed_jobs.csv
