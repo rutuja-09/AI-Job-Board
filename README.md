@@ -10,11 +10,11 @@
 
 ## 🌐 Live Demo
 
-🔗 **Application:**  
+🔗 **Deployed Web App Link:**  
 https://ai-job-board-ga2iw5wr3mxuyxsnhndkzp.streamlit.app/
 
-🎥 **Demo Video:**  
-
+🎥 **Project Video Link:**  
+https://drive.google.com/file/d/1FPC7s0k9B437SKQBqeI9AnZdy1tb5Xnn/view?usp=drive_link
 
 ---
 
