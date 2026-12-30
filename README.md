@@ -22,7 +22,7 @@ https://drive.google.com/file/d/1FPC7s0k9B437SKQBqeI9AnZdy1tb5Xnn/view?usp=drive
 
 AI Powered Job Board is an intelligent job discovery and career assistance platform built using Streamlit, Google Gemini AI, and SQLite.
 
-The platform aggregates job opportunities from multiple job portals, enriches job descriptions using AI-powered skill extraction and classification, and helps users discover relevant opportunities through resume matching, personalized recommendations, skill-gap analysis, and conversational AI assistance.
+The platform aggregates job opportunities from multiple job portals, tags each job by skill and experience using keyword rules, and helps users discover relevant opportunities through resume matching, personalized recommendations, skill-gap analysis, and conversational AI assistance.
 
 The application combines data analytics, natural language processing, recommendation systems, and interactive visualizations to provide an enhanced job-search experience for students, freshers, and professionals.
 
@@ -39,9 +39,9 @@ This project centralizes the job discovery process by combining job aggregation,
 # ⭐ Project Highlights
 
 - Built an end-to-end AI-powered job discovery platform using Streamlit and Gemini AI.
-- Integrated job listings from multiple platforms including LinkedIn, Naukri, Indeed, and Internshala.
-- Developed resume matching functionality using skill extraction and similarity scoring techniques.
-- Implemented AI-driven job classification for automated domain and skill tagging.
+- Built on a dataset of 46,189 job listings, mostly from LinkedIn.
+- Developed resume matching functionality using TF-IDF text similarity scoring.
+- Implemented rule-based job tagging by skill and experience level.
 - Created an interactive analytics dashboard for job market insights and trend analysis.
 - Developed an AI Job Assistant for career guidance, resume improvement suggestions, and interview preparation.
 - Deployed the application on Streamlit Community Cloud with GitHub-based CI/CD integration.
@@ -62,12 +62,15 @@ This project centralizes the job discovery process by combining job aggregation,
 
 ## 📋 Multi-Platform Job Search
 
-Supports job listings from:
+The dataset contains 46,189 job listings:
 
-- LinkedIn
-- Naukri
-- Indeed
-- Internshala
+| Source | Jobs |
+|---|---|
+| LinkedIn | 34,518 |
+| Internshala | 310 |
+| Indeed | 8 |
+| Naukri | 6 |
+| Other sites | 11,347 |
 
 Features:
 
@@ -80,25 +83,20 @@ Features:
 
 ---
 
-## 🤖 AI Job Classification
+## 🏷️ Job Tagging
 
-Using Google Gemini AI, job descriptions are analyzed to automatically extract:
-
-- Skills
-- Technologies
-- Domain
-- Experience Requirements
-- Job Tags
-- Relevant Keywords
+Jobs are tagged with keyword rules, not with an AI model. The rules check each job's listed skills and its minimum experience.
 
 Example Tags:
 
 - Python
 - SQL
 - Machine Learning
-- Data Science
 - Generative AI
-- Freshers
+- Power BI
+- Fresher (one year of experience or less)
+
+The skills and domain of each job come from the source dataset.
 
 ---
 
@@ -106,7 +104,7 @@ Example Tags:
 
 Users can upload their resume and:
 
-- Extract skills automatically
+- Extract the text automatically
 - Compare resume against job requirements
 - Calculate matching scores
 - View recommended jobs
@@ -115,12 +113,14 @@ Users can upload their resume and:
 
 ## 🎯 Personalized Recommendations
 
-Recommendations are generated using:
+The text of the resume is compared with each job's:
 
-- Resume Skills
-- Experience Information
-- Domain Matching
-- Job Skills Similarity
+- Title
+- Skills
+- Tags
+- Description
+
+The 10 closest matches are recommended.
 
 ---
 
@@ -170,7 +170,8 @@ Provides insights into:
 |---------|------------|
 | Frontend | Streamlit |
 | Backend | Python |
-| Database | SQLite |
+| Database | SQLite (user accounts only) |
+| Job Data | Parquet files |
 | AI / LLM | Google Gemini |
 | Data Processing | Pandas, NumPy |
 | Machine Learning | Scikit-Learn |
@@ -217,13 +218,13 @@ AI-Job-Board/
                          │
                          ▼
                 ┌─────────────────┐
-                │ Gemini AI       │
-                │ Skill Extraction│
+                │ Rule-Based      │
+                │ Job Tagging     │
                 └────────┬────────┘
                          │
                          ▼
                 ┌─────────────────┐
-                │ SQLite Database │
+                │ Parquet Files   │
                 └────────┬────────┘
                          │
                          ▼
@@ -238,19 +239,13 @@ AI-Job-Board/
 
 ---
 
-# 🧠 AI Components
+# 🧠 Matching & AI Components
 
-## 1. AI Job Classification
+## 1. Job Tagging (rule-based)
 
-Google Gemini AI processes job descriptions and extracts:
+`generate_tags` in `utils/preprocessing.py` looks for known keywords in each job's skills and adds a matching tag. It also adds a "Fresher" tag to jobs that need one year of experience or less.
 
-- Skills
-- Experience Requirements
-- Domains
-- Technologies
-- Job Tags
-
-The extracted information is stored and used for filtering and recommendations.
+The tags are used for filtering and as part of the text compared during resume matching. Gemini is not used in this step.
 
 ---
 
@@ -258,13 +253,7 @@ The extracted information is stored and used for filtering and recommendations.
 
 Uploaded resumes are parsed using PDFPlumber and PDFMiner.
 
-The application extracts:
-
-- Skills
-- Technologies
-- Experience Information
-
-These signals are used for job matching.
+The extracted text is used for job matching.
 
 ---
 
@@ -273,12 +262,12 @@ These signals are used for job matching.
 The recommendation engine compares:
 
 ```text
-Resume Skills
+Resume text
       VS
-Job Skills
+Job title + skills + tags + description
 ```
 
-and calculates a relevance score to recommend the most suitable jobs.
+It uses TF-IDF, which gives more weight to words that are rare across all jobs, and cosine similarity to score how close each job is to the resume. It matches words, not meaning, so a job that uses different words for the same skill can score lower.
 
 ---
 
@@ -301,10 +290,8 @@ The job dataset is processed through:
 1. Data Cleaning
 2. Missing Value Handling
 3. Duplicate Detection
-4. Skill Extraction
-5. Domain Classification
-6. Tag Generation
-7. Database Storage
+4. Rule-Based Tag Generation
+5. Saving the Processed Dataset
 
 Duplicate jobs are removed using:
 
@@ -357,19 +344,9 @@ pip install -r requirements.txt
 
 ---
 
-## Configure Environment Variables
+## Add a Gemini API Key
 
-Create a file named:
-
-```text
-.env
-```
-
-Add:
-
-```env
-GEMINI_API_KEY=YOUR_GEMINI_API_KEY
-```
+The AI features need your own Gemini API key. Start the app, open the **AI Job Assistant** page and enter the key there. It is kept for the current session, and the Resume Matcher uses it too.
 
 ---
 
@@ -383,10 +360,9 @@ streamlit run app.py
 
 # 🔒 Security Considerations
 
-- API keys are stored using environment variables.
-- Sensitive credentials are excluded through `.gitignore`.
+- Users enter their own Gemini API key in the app. It is kept in the Streamlit session.
+- `.env` files are excluded through `.gitignore`.
 - No personal API keys are committed to GitHub.
-- Gemini API credentials are securely loaded at runtime.
 
 ---
 
