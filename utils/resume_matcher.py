@@ -1,3 +1,5 @@
+import re
+
 import pdfplumber
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
@@ -56,50 +58,55 @@ def get_job_recommendations(resume_text, df):
         ascending=False
     ).head(10)
 
+# Values in the job data that mean "no skills listed"
+NO_SKILLS = {"", "none", "nan", "not mentioned"}
+
+
+def split_skills(skills_text):
+    """Return the job's skills in lower case, in order and without repeats."""
+
+    skills = [
+        " ".join(skill.split()).rstrip(".")
+        for skill in str(skills_text).lower().split(",")
+    ]
+
+    return [
+        skill
+        for skill in dict.fromkeys(skills)
+        if skill not in NO_SKILLS
+    ]
+
+
+def has_skill(resume_text, skill):
+    """Check for the whole skill, so "java" does not match "javascript"."""
+
+    resume_text = " ".join(resume_text.lower().split())
+
+    return re.search(
+        rf"(?<![\w&]){re.escape(skill)}(?![\w+#&])",
+        resume_text
+    ) is not None
+
+
 def get_matching_skills(
     resume_text,
     skills_text
 ):
 
-    resume_words = set(
-        resume_text.lower().split()
-    )
+    return [
+        skill
+        for skill in split_skills(skills_text)
+        if has_skill(resume_text, skill)
+    ]
 
-    job_words = set(
-        str(skills_text).lower().split(",")
-    )
-
-    matched = []
-
-    for skill in job_words:
-
-        skill = skill.strip()
-
-        if skill and skill in resume_words:
-            matched.append(skill)
-
-    return matched
 
 def get_missing_skills(
     resume_text,
     skills_text
 ):
 
-    resume_words = set(
-        resume_text.lower().split()
-    )
-
-    job_words = set(
-        str(skills_text).lower().split(",")
-    )
-
-    missing = []
-
-    for skill in job_words:
-
-        skill = skill.strip()
-
-        if skill and skill not in resume_words:
-            missing.append(skill)
-
-    return missing
+    return [
+        skill
+        for skill in split_skills(skills_text)
+        if not has_skill(resume_text, skill)
+    ]
